@@ -1,0 +1,26 @@
+services:
+  mongo:
+    image: mongo:8
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 10
+  server:
+    build: ./server
+    ports: ["127.0.0.1:4000:4000"]
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/devpilot
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set in .env}
+    depends_on:
+      mongo: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+  client:
+    build: ./client
+    ports: ["127.0.0.1:5173:80"]
+    depends_on:
+      server: {condition: service_healthy}
+volumes:
+  mongo-data:

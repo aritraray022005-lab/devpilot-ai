@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@theme { --font-sans: "IBM Plex Sans", system-ui, sans-serif; --color-ink: #16202e; --color-panel: #1f2c3d; --color-line: #34465e; --color-text: #e6edf5; --color-muted: #9fb0c6; --color-signal: #7cc4ff; }
+body { @apply bg-ink text-text font-sans; }
+input { @apply mt-1 w-full rounded border border-line bg-ink px-3 py-2; }
+button { @apply cursor-pointer rounded bg-signal px-4 py-2 font-semibold text-ink disabled:opacity-50; }
+:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
