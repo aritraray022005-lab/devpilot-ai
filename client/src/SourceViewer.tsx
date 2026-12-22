@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Highlight, themes } from "prism-react-renderer";
 import { errorText, http } from "./api";
 
 export interface SourceFile { path: string; language: string; lines: number; imports: string[]; symbols: { name: string; kind: string; line: number }[] }
 
-export default function SourceViewer({ repoId, files }: { repoId: string; files: SourceFile[] }) {
+export default function SourceViewer({ repoId, files, target }: { repoId: string; files: SourceFile[]; target?: { path: string; line: number } }) {
   const [path, setPath] = useState("");
   const [search, setSearch] = useState("");
   const [line, setLine] = useState(0);
@@ -14,6 +14,8 @@ export default function SourceViewer({ repoId, files }: { repoId: string; files:
     queryKey: ["repo", repoId, "source", path], enabled: !!path, retry: false,
     queryFn: async () => (await http.get(`/repositories/${repoId}/source`, { params: { path } })).data.data.content as string,
   });
+  useEffect(() => { if (target) { setPath(target.path); setLine(target.line); } }, [target]);
+  useEffect(() => { if (source.data !== undefined) document.getElementById(`L${line}`)?.scrollIntoView?.({ block: "center" }); }, [source.data, line, target]);
   const q = search.toLowerCase();
   function jump(n: number) {
     setLine(n);

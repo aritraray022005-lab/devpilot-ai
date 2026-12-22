@@ -22,7 +22,7 @@ const refresh = z.object({ refreshToken: z.string().min(1) });
 const sha = (v: string) => createHash("sha256").update(v).digest("hex");
 const dummyHash = bcrypt.hashSync("not-a-real-password", 12);
 
-export function createApp(store: UserStore, cfg: Config, log: (e: unknown) => void = () => {}, repos?: RepoStore) {
+export function createApp(store: UserStore, cfg: Config, log: (e: unknown) => void = () => {}, repos?: RepoStore, chat?: express.Router) {
   const app = express();
   app.set("trust proxy", 1);
   app.use(helmet(), cors({ origin: cfg.origin }), express.json({ limit: "10kb" }));
@@ -79,6 +79,7 @@ export function createApp(store: UserStore, cfg: Config, log: (e: unknown) => vo
   });
 
   if (repos) app.use("/api/v1/repositories", auth, repoRouter(repos));
+  if (chat) app.use("/api/v1/chat", auth, chat);
   app.use((_req, _res) => { throw new HttpError(404, "Route not found"); });
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
     const status = err instanceof z.ZodError ? 400 : (err.status ?? 500);

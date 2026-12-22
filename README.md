@@ -30,3 +30,14 @@ Public repositories only; first 80 JS/TS/Python files up to 100 KB; GitHub allow
 
 ## Source viewer
 `GET /api/v1/repositories/:id/source?path=` returns one file to its owner. Repositories imported before this release must be imported again to store their source.
+
+## Repository chat
+Set `GEMINI_API_KEY` in `.env`, run `docker compose up --build`, select a repository, click "Index for chat", then ask.
+Source code is sent to Google. Free-tier data may be used to improve Google products, so don't index sensitive code.
+
+Endpoints under `/api/v1/chat/repositories/:repoId` (Bearer token): `GET|POST /index`, `GET|POST /conversations`,
+`GET|DELETE /conversations/:id`, `POST /conversations/:id/messages` {question}.
+
+Retrieval is cosine similarity computed in Node over that user's chunks, so no Atlas is needed. It suits the 80-file import limit.
+Limits: secret detection is pattern-based; prompt-injection defences reduce but don't remove the risk; citations show which chunks
+were cited, not that the answer is correct; indexing runs inside the request (click again to resume after a rate limit).
