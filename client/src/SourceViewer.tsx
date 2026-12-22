@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Highlight, themes } from "prism-react-renderer";
 import { errorText, http } from "./api";
+import Chat from "./Chat";
 
 export interface SourceFile { path: string; language: string; lines: number; imports: string[]; symbols: { name: string; kind: string; line: number }[] }
 
-export default function SourceViewer({ repoId, files, target }: { repoId: string; files: SourceFile[]; target?: { path: string; line: number } }) {
+export default function SourceViewer({ repoId, files, target, onCite }: { repoId: string; files: SourceFile[]; target?: { path: string; line: number }; onCite: (path: string, line: number) => void }) {
   const [path, setPath] = useState("");
   const [search, setSearch] = useState("");
   const [line, setLine] = useState(0);
@@ -22,35 +23,35 @@ export default function SourceViewer({ repoId, files, target }: { repoId: string
     document.getElementById(`L${n}`)?.scrollIntoView({ block: "center" });
   }
   return (
-    <div className="mt-3 grid gap-3 md:grid-cols-[15rem_minmax(0,1fr)_14rem]">
-      <nav aria-label="Files" className="max-h-[70vh] overflow-auto">
-        <label>Find a file<input value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+    <div className="grid lg:h-[calc(100dvh-6.5rem)] lg:grid-cols-[15rem_minmax(0,1fr)_24rem]">
+      <nav aria-label="Files" className="pane max-h-64 lg:max-h-none">
+        <input aria-label="Find a file" placeholder="Find a file" value={search} onChange={(e) => setSearch(e.target.value)} className="mb-2 w-full" />
         {files.filter((f) => f.path.toLowerCase().includes(q)).map((f) =>
-          <button key={f.path} aria-current={f.path === path} onClick={() => { setPath(f.path); setLine(0); }}
-            className={`mt-1 block w-full break-all text-left !font-normal ${f.path === path ? "" : "!bg-transparent !text-text"}`}>{f.path}</button>)}
+          <button key={f.path} title={f.path} aria-current={f.path === path} onClick={() => { setPath(f.path); setLine(0); }} className="row font-mono">{f.path}</button>)}
       </nav>
-      <div className="min-w-0">
-        {!file && <p className="text-muted">Select a file to read its source.</p>}
-        {source.isLoading && <p className="text-muted">Loading source…</p>}
-        {source.error && <p role="alert">{errorText(source.error)}</p>}
+      <main className="flex min-h-96 min-w-0 flex-col border-line lg:border-x">
+        <div className="flex items-center gap-2 border-b border-line px-3 py-1">
+          <span className="truncate font-mono">{path || "No file open"}</span>
+          {file && !!file.symbols.length && <select aria-label="Jump to symbol" className="ml-auto max-w-48" value="" onChange={(e) => jump(Number(e.target.value))}>
+            <option value="">Jump to symbol</option>
+            {file.symbols.map((s, i) => <option key={i} value={s.line}>{s.kind} {s.name}</option>)}
+          </select>}
+          {source.data !== undefined && <button className="quiet" onClick={() => navigator.clipboard.writeText(source.data)}>Copy</button>}
+        </div>
+        {!file && <p className="p-4 text-muted">Select a file to read it and run actions on it.</p>}
+        {source.isLoading && <p className="p-4 text-muted">Loading source…</p>}
+        {source.error && <p role="alert" className="p-4 text-bad">{errorText(source.error)}</p>}
         {file && source.data !== undefined && <Highlight theme={themes.vsDark} code={source.data.replace(/\n$/, "")} language={file.language === "typescript" ? "tsx" : file.language === "javascript" ? "jsx" : file.language}>
-          {({ tokens, getLineProps, getTokenProps, style }) =>
-            <pre style={style} className="max-h-[70vh] overflow-auto rounded p-3 text-sm">
-              {tokens.map((row, i) => <div key={i} {...getLineProps({ line: row })} id={`L${i + 1}`} style={line === i + 1 ? { background: "#3a4a63" } : undefined}>
-                <span className="mr-4 inline-block w-10 select-none text-right opacity-50">{i + 1}</span>
+          {({ tokens, getLineProps, getTokenProps }) =>
+            <pre className="min-h-0 flex-1 overflow-auto py-2 font-mono text-[13px] leading-6">
+              {tokens.map((row, i) => <div key={i} {...getLineProps({ line: row })} id={`L${i + 1}`} style={line === i + 1 ? { background: "#4a3f22" } : undefined}>
+                <span className="mr-4 inline-block w-12 select-none text-right opacity-40">{i + 1}</span>
                 {row.map((token, k) => <span key={k} {...getTokenProps({ token })} />)}
               </div>)}
             </pre>}
         </Highlight>}
-      </div>
-      {file && <aside className="max-h-[70vh] overflow-auto break-words">
-        <h3 className="font-semibold">Symbols</h3>
-        {!file.symbols.length && <p className="text-muted">None found</p>}
-        {file.symbols.map((s, i) => <button key={i} onClick={() => jump(s.line)} className="block !bg-transparent !px-0 !py-1 text-left !font-normal !text-signal">{s.kind} {s.name}, line {s.line}</button>)}
-        <h3 className="mt-3 font-semibold">Imports</h3>
-        {!file.imports.length && <p className="text-muted">None found</p>}
-        {file.imports.map((m, i) => <p key={i} className="text-sm text-muted">{m}</p>)}
-      </aside>}
+      </main>
+      <Chat repoId={repoId} path={path} onCite={onCite} />
     </div>
   );
 }

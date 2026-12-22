@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorText, http } from "./api";
-import Chat from "./Chat";
 import SourceViewer from "./SourceViewer";
 
-export default function Repositories() {
+export default function Repositories({ name }: { name: string }) {
   const cache = useQueryClient();
   const [selected, setSelected] = useState("");
   const [target, setTarget] = useState<{ path: string; line: number }>();
@@ -18,24 +17,27 @@ export default function Repositories() {
     e.preventDefault();
     add.mutate(String(new FormData(e.currentTarget).get("repository")));
   }
+  const error = add.error || list.error || repo.error;
   return (
-    <section className="mt-6 rounded border border-line bg-panel p-5">
-      <h2 className="font-semibold">Repositories</h2>
-      <form onSubmit={submit} className="mt-3 space-y-2">
-        <label className="block">Public GitHub repository<input name="repository" required placeholder="owner/name" /></label>
-        <button disabled={add.isPending}>{add.isPending ? "Importing…" : "Import repository"}</button>
-      </form>
-      {(add.error || list.error || repo.error) && <p role="alert" className="mt-2 text-red-300">{errorText(add.error || list.error || repo.error)}</p>}
-      {list.data?.length === 0 && <p className="mt-3 text-muted">No repositories yet. Import one to see its files and functions.</p>}
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {list.data?.map((r: any) => <li key={r.id}><button onClick={() => { setSelected(r.id); setTarget(undefined); }}>{r.fullName}</button></li>)}
-      </ul>
-      {repo.isFetching && <p className="mt-3 text-muted">Loading analysis…</p>}
-      {repo.data && <div className="mt-4">
-        <p>{repo.data.fullName}: {repo.data.files.length} files analyzed, {repo.data.skipped} skipped (limit 80).</p>
-        <SourceViewer key={selected} repoId={selected} files={repo.data.files} target={target} />
-        <Chat key={`chat-${selected}`} repoId={selected} onCite={(path, line) => setTarget({ path, line })} />
+    <div className="flex-1">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
+        <form onSubmit={submit} className="flex gap-2">
+          <input name="repository" aria-label="Public GitHub repository" required placeholder="owner/name or GitHub URL" className="w-64" />
+          <button disabled={add.isPending}>{add.isPending ? "Importing…" : "Import"}</button>
+        </form>
+        <select aria-label="Repository" value={selected} onChange={(e) => { setSelected(e.target.value); setTarget(undefined); }}>
+          <option value="">Open a repository</option>
+          {list.data?.map((r: any) => <option key={r.id} value={r.id}>{r.fullName}</option>)}
+        </select>
+        {repo.data && <span className="text-muted">{repo.data.files.length} files, {repo.data.skipped} skipped</span>}
+      </div>
+      {error && <p role="alert" className="px-4 py-2 text-bad">{errorText(error)}</p>}
+      {!selected && <div className="mx-auto max-w-md px-4 py-24">
+        <h1 className="text-xl font-semibold">Welcome, {name}</h1>
+        <p className="mt-2 text-muted">Import a public JavaScript, TypeScript or Python repository to read its code, ask questions, find bugs and draft tests. Up to 80 files are imported.</p>
       </div>}
-    </section>
+      {repo.isLoading && <p className="p-4 text-muted">Loading repository…</p>}
+      {repo.data && <SourceViewer key={selected} repoId={selected} files={repo.data.files} target={target} onCite={(path, line) => setTarget({ path, line })} />}
+    </div>
   );
 }

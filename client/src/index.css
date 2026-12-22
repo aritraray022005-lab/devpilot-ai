@@ -1,6 +1,16 @@
 @import "tailwindcss";
-@theme { --font-sans: "IBM Plex Sans", system-ui, sans-serif; --color-ink: #16202e; --color-panel: #1f2c3d; --color-line: #34465e; --color-text: #e6edf5; --color-muted: #9fb0c6; --color-signal: #7cc4ff; }
-body { @apply bg-ink text-text font-sans; }
-input { @apply mt-1 w-full rounded border border-line bg-ink px-3 py-2; }
-button { @apply cursor-pointer rounded bg-signal px-4 py-2 font-semibold text-ink disabled:opacity-50; }
-:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+@theme { --font-sans: "IBM Plex Sans", system-ui, sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, monospace; --color-ink: #191b20; --color-panel: #21242b; --color-line: #343944; --color-text: #e3e5ea; --color-muted: #969dab; --color-signal: #e8b84b; --color-bad: #ff9a8f; }
+@layer base {
+  body { @apply bg-ink text-text font-sans text-sm; }
+  label { @apply text-muted; }
+  input, select, textarea { @apply rounded border border-line bg-ink px-2 py-1.5 text-text; }
+  label input { @apply mt-1 mb-1 block w-full; }
+  button { @apply cursor-pointer rounded bg-signal px-3 py-1.5 font-medium text-ink disabled:cursor-default disabled:opacity-40; }
+  :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 1px; }
+}
+@layer components {
+  .quiet { @apply border border-line bg-transparent text-text hover:border-muted; }
+  .row { @apply block w-full truncate bg-transparent px-2 py-1 text-left text-xs font-normal text-text hover:bg-panel aria-[current=true]:bg-line; }
+  .pane { @apply min-h-0 overflow-auto bg-panel p-3; }
+  .msg { @apply border-l-2 border-line pl-3; }
+}

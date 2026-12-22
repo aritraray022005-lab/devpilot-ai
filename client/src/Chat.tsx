@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorText, http } from "./api";
 
-export default function Chat({ repoId, onCite }: { repoId: string; onCite: (path: string, line: number) => void }) {
+export default function Chat({ repoId, path, onCite }: { repoId: string; path: string; onCite: (path: string, line: number) => void }) {
   const cache = useQueryClient();
   const base = `/chat/repositories/${repoId}`;
   const [id, setId] = useState("");
@@ -22,35 +22,58 @@ export default function Chat({ repoId, onCite }: { repoId: string; onCite: (path
     onSuccess: () => setQuestion(""), onSettled: refresh,
   });
   const remove = useMutation({ mutationFn: () => http.delete(`${base}/conversations/${id}`), onSuccess: () => { setId(""); refresh(); } });
-  const error = build.error || ask.error || remove.error || list.error || thread.error;
+  const assist = useMutation({ mutationFn: async (v: { path: string; task: string }) => (await http.post(`${base}/assist`, v, { timeout: 300_000 })).data.data.text as string });
+  const error = assist.error || build.error || ask.error || remove.error || list.error || thread.error;
   function submit(e: FormEvent) { e.preventDefault(); ask.mutate(question); }
+  const actions = {
+    "Explain": "Explain what this file does and how its parts fit together.",
+    "Find bugs": "Find real bugs and security problems, ordered by severity, each with a fix.",
+    "Write tests": "Write unit tests for this file using the usual test framework for its language.",
+    "Refactor": "Suggest refactors that improve readability without changing behaviour, with code.",
+  };
   return (
-    <section className="mt-6 border-t border-line pt-4">
-      <h2 className="font-semibold">Ask about this repository</h2>
-      {index.data && !index.data.ready && <p className="mt-2">
-        <button onClick={() => build.mutate()} disabled={build.isPending}>{build.isPending ? "Indexing…" : "Index for chat"}</button>
-        <span className="ml-2 text-muted">Sends source code to Google Gemini.</span>
-      </p>}
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button disabled={ask.isPending} onClick={() => setId("")}>New conversation</button>
-        {id && <button disabled={ask.isPending || remove.isPending} onClick={() => remove.mutate()}>Delete conversation</button>}
-        <select aria-label="Conversation history" disabled={ask.isPending} value={id} onChange={(e) => setId(e.target.value)} className="min-w-0 rounded border border-line bg-ink px-2">
+    <aside className="pane flex flex-col gap-3">
+      {path ? <div className="flex flex-wrap gap-2">
+        {Object.entries(actions).map(([label, task]) => <button key={label} className="quiet" disabled={assist.isPending} onClick={() => assist.mutate({ path, task })}>{label}</button>)}
+      </div> : <p className="text-muted">Open a file to explain it, find bugs, write tests or refactor.</p>}
+      {assist.isPending && <p className="text-muted">Working on {assist.variables.path}…</p>}
+      {assist.data && <article className="msg"><strong className="font-mono">{assist.variables.path}</strong><Answer text={assist.data} /></article>}
+      <div className="flex gap-2 border-t border-line pt-3">
+        <select aria-label="Conversation history" disabled={ask.isPending} value={id} onChange={(e) => setId(e.target.value)} className="min-w-0 flex-1">
           <option value="">New conversation</option>
           {list.data?.map((c: any) => <option key={c.id} value={c.id}>{c.title}</option>)}
         </select>
+        {id && <button className="quiet" disabled={ask.isPending || remove.isPending} onClick={() => remove.mutate()}>Delete</button>}
       </div>
-      {id && thread.data?.map((m: any, i: number) => <article key={i} className="mt-3 rounded border border-line p-3">
+      {index.data && !index.data.ready && <div>
+        <button onClick={() => build.mutate()} disabled={build.isPending}>{build.isPending ? "Indexing…" : "Index for chat"}</button>
+        <p className="mt-1 text-muted">Needed once before asking about the whole repository.</p>
+      </div>}
+      {id && thread.data?.map((m: any, i: number) => <article key={i} className="msg">
         <strong>{m.role === "user" ? "You" : "DevPilot"}</strong>
-        <p className="whitespace-pre-wrap break-words">{m.text}</p>
-        {m.sources.map((s: any) => <button key={s.label} onClick={() => onCite(s.filePath, s.startLine)} className="mr-3 !bg-transparent !px-0 !py-1 !font-normal !text-signal underline">[{s.label}] {s.filePath}:{s.startLine}–{s.endLine}</button>)}
+        <Answer text={m.text} />
+        {m.sources.map((s: any) => <button key={s.label} onClick={() => onCite(s.filePath, s.startLine)} className="row font-mono !text-signal">[{s.label}] {s.filePath}:{s.startLine}–{s.endLine}</button>)}
         {m.role === "model" && !m.sources.length && <p className="text-muted">No sources cited, so verify this answer.</p>}
       </article>)}
-      {ask.isPending && <p className="mt-2 text-muted">Reading the code…</p>}
-      {error && <p role="alert" className="mt-2 text-red-300">{errorText(error)}</p>}
-      <form onSubmit={submit} className="mt-3 space-y-2">
-        <label className="block">Question<input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} required /></label>
+      {ask.isPending && <p className="text-muted">Searching the code for “{ask.variables}”…</p>}
+      {error && <p role="alert" className="text-bad">{errorText(error)}</p>}
+      <form onSubmit={submit} className="mt-auto space-y-2">
+        <textarea aria-label="Question" placeholder="Ask about the repository" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} required className="w-full" />
         <button disabled={ask.isPending || !index.data?.ready}>Send</button>
+        <p className="text-muted">Code you index or run actions on is sent to Google Gemini.</p>
       </form>
-    </section>
+    </aside>
   );
+}
+
+// Renders fenced code blocks with a copy button; everything else stays plain text.
+function Answer({ text }: { text: string }) {
+  return <>{text.split("```").map((part, i) => {
+    if (i % 2 === 0) return <p key={i} className="whitespace-pre-wrap break-words">{part.trim()}</p>;
+    const code = part.replace(/^.*\n/, "");
+    return <div key={i} className="my-2 rounded border border-line bg-ink">
+      <button className="quiet m-1" onClick={() => navigator.clipboard.writeText(code)}>Copy code</button>
+      <pre className="overflow-auto p-2 font-mono text-xs">{code}</pre>
+    </div>;
+  })}</>;
 }

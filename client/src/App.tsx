@@ -18,7 +18,8 @@ function AuthPage({ mode }: { mode: "login" | "register" }) {
     } catch (err) { setError(errorText(err)); setBusy(false); }
   }
   return (
-    <main className="mx-auto max-w-sm px-4 py-20">
+    <main className="mx-auto max-w-sm px-6 py-20">
+      <p className="mb-8 font-mono text-signal">devpilot</p>
       <h1 className="text-2xl font-semibold">{isNew ? "Create your DevPilot account" : "Sign in to DevPilot"}</h1>
       <form onSubmit={submit} className="mt-6 space-y-4">
         {isNew && <label className="block">Name<input name="name" required maxLength={80} autoComplete="name" /></label>}
@@ -43,17 +44,15 @@ function Dashboard() {
     cache.clear(); navigate("/login");
   }
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
-      <header className="flex items-center justify-between border-b border-line pb-4">
-        <strong>DevPilot AI</strong><button onClick={signOut}>Sign out</button>
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex items-center gap-3 border-b border-line bg-panel px-4 py-2">
+        <strong className="font-mono text-signal">devpilot</strong>
+        <span className="ml-auto text-muted">{me.data?.email}</span>
+        <button className="quiet" onClick={signOut}>Sign out</button>
       </header>
-      {me.isPending && <p className="mt-8 text-muted">Loading your profile…</p>}
-      {me.isError && <p role="alert" className="mt-8">{errorText(me.error)} <button onClick={() => me.refetch()}>Retry</button></p>}
-      {me.data && <>
-        <h1 className="mt-8 text-2xl font-semibold">Welcome, {me.data.name}</h1>
-        <p className="text-muted">{me.data.email}</p>
-        <Repositories />
-      </>}
+      {me.isPending && <p className="p-4 text-muted">Loading your profile…</p>}
+      {me.isError && <p role="alert" className="p-4">{errorText(me.error)} <button onClick={() => me.refetch()}>Retry</button></p>}
+      {me.data && <Repositories name={me.data.name} />}
     </div>
   );
 }

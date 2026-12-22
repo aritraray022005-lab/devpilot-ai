@@ -41,3 +41,6 @@ Endpoints under `/api/v1/chat/repositories/:repoId` (Bearer token): `GET|POST /i
 Retrieval is cosine similarity computed in Node over that user's chunks, so no Atlas is needed. It suits the 80-file import limit.
 Limits: secret detection is pattern-based; prompt-injection defences reduce but don't remove the risk; citations show which chunks
 were cited, not that the answer is correct; indexing runs inside the request (click again to resume after a rate limit).
+
+## File actions
+Open a file to Explain, Find bugs, Write tests or Refactor (`POST /api/v1/chat/repositories/:repoId/assist` {path, task}). Needs `GEMINI_API_KEY`, no indexing. The session is kept in sessionStorage so a reload stays signed in.
