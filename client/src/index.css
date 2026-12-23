@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@theme { --font-sans: "IBM Plex Sans", system-ui, sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, monospace; --color-ink: #fbfbfd; --color-panel: #f2f3f7; --color-line: #dfe1e8; --color-text: #171a24; --color-muted: #5d6374; --color-signal: #4b45d6; --color-bad: #b42318; }
+@media (prefers-color-scheme: dark) { :root { --color-ink: #101219; --color-panel: #171a23; --color-line: #2a2f3d; --color-text: #e8e9f0; --color-muted: #9aa0b2; --color-signal: #9d99ff; --color-bad: #ff9a8f; color-scheme: dark; } }
+@layer base {
+  body { @apply bg-ink text-text font-sans text-sm; }
+  label { @apply text-muted; }
+  input, select, textarea { @apply rounded-lg border border-line bg-ink px-3 py-2 text-text; }
+  label input { @apply mt-1 mb-1 block w-full; }
+  button { @apply cursor-pointer rounded-lg bg-signal px-3.5 py-2 transition hover:brightness-110 font-medium text-ink disabled:cursor-default disabled:opacity-40; }
+  :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 1px; }
+}
+@layer components {
+  .quiet { @apply border border-line bg-transparent text-text hover:border-muted; }
+  .row { @apply block w-full truncate bg-transparent px-2 py-1 text-left text-xs font-normal text-text hover:bg-panel aria-[current=true]:bg-line; }
+  .pane { @apply min-h-0 overflow-auto bg-panel p-3; }
+  .cta { @apply inline-block rounded-lg bg-signal px-4 py-2.5 font-medium text-ink hover:brightness-110; }
+  .card { @apply rounded-xl border border-line bg-panel p-5; }
+  .prose-chat { @apply space-y-2 break-words leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_a]:underline [&_:not(pre)>code]:font-mono [&_table]:block [&_table]:overflow-auto [&_td]:border [&_th]:border [&_td]:px-2 [&_th]:px-2; }
+  .msg { @apply border-l-2 border-line pl-3; }
+}
